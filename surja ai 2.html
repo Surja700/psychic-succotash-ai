@@ -1,0 +1,563 @@
+ <!DOCTYPE html>
+<html lang="Eng.">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surja AI 2 — AI, Live Weather & Calculator</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --result-bg: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 105px;
+      resize: vertical;
+    }
+
+    .row > input[type="password"],
+    .row > input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .row > select {
+      width: auto;
+      min-width: 190px;
+    }
+
+    button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--accent-soft);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    .btn-danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .status {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .output-box {
+      white-space: pre-wrap;
+      background: var(--result-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      min-height: 110px;
+      font-size: 15px;
+    }
+
+    .actions-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .day-card {
+      background: var(--result-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">S</div>
+        <div>
+          <h1>Surja AI</h1>
+          <p class="hint" style="margin:0;">AI Assistant • Live Weather Forecast • Calculator</p>
+        </div>
+      </div>
+      <span class="hint" id="keyBadge">Gemini Key: Not saved</span>
+    </header>
+
+    <!-- API Key Settings -->
+    <section class="card">
+      <label for="apiKeyInput">Gemini API Key (Saved only in this browser)</label>
+      <div class="row">
+        <input
+          type="password"
+          id="apiKeyInput"
+          placeholder="Enter your Gemini API Key (Weather and Calculator work without a key)..."
+          autocomplete="off"
+        />
+        <button class="btn-secondary" type="button" id="saveKeyBtn">Save Key</button>
+        <button class="btn-danger" type="button" id="clearKeyBtn">Clear Key</button>
+      </div>
+      <div class="status" id="keyStatus"></div>
+    </section>
+
+    <!-- Feature Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" type="button" data-tab="aiPanel">AI Assistant</button>
+      <button class="tab-btn" type="button" data-tab="weatherPanel">Live Weather Forecast</button>
+      <button class="tab-btn" type="button" data-tab="calcPanel">Calculation Power</button>
+    </div>
+
+    <!-- 1. AI Assistant Panel -->
+    <section class="panel active" id="aiPanel">
+      <div class="card">
+        <div style="margin-bottom: 12px;">
+          <label for="modelSelect">Select Model</label>
+          <select id="modelSelect">
+            <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+          </select>
+        </div>
+
+        <label for="promptInput">Enter your question or topic</label>
+        <textarea
+          id="promptInput"
+          placeholder="Example: Explain deductive vs. inductive reasoning in simple terms."
+        ></textarea>
+
+        <div class="actions-bar">
+          <span class="hint" id="loadingText" style="margin:0;"></span>
+          <button class="btn-primary" type="button" id="askBtn">Generate Answer</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>AI Answer</label>
+        <div class="output-box" id="outputBox">Your answer will appear here...</div>
+        <div class="actions-bar">
+          <span class="hint" style="margin:0;">Surja AI</span>
+          <button class="btn-secondary" type="button" id="copyBtn">Copy Answer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Live Weather Forecast Panel -->
+    <section class="panel" id="weatherPanel">
+      <div class="card">
+        <label for="cityInput">Enter a city or location name</label>
+        <div class="row">
+          <input
+            type="text"
+            id="cityInput"
+            placeholder="Example: Balurghat, Kolkata, Dhaka, Siliguri..."
+          />
+          <button class="btn-primary" type="button" id="weatherBtn">Get Weather</button>
+        </div>
+        <p class="hint">Powered by Open-Meteo for live weather and forecasts.</p>
+        <div class="status" id="weatherStatus"></div>
+      </div>
+
+      <div class="card">
+        <label>Current Weather & Upcoming Forecast</label>
+        <div class="output-box" id="weatherSummary">Enter a location name and click "Get Weather".</div>
+        <div class="forecast-grid" id="forecastGrid"></div>
+      </div>
+    </section>
+
+    <!-- 3. Calculation Power Panel -->
+    <section class="panel" id="calcPanel">
+      <div class="card">
+        <label for="calcInput">Enter a math expression</label>
+        <div class="row">
+          <input
+            type="text"
+            id="calcInput"
+            placeholder="Example: (1250 + 340) * 2, 20% of 5500, 144 / 12, 2^8"
+          />
+          <button class="btn-primary" type="button" id="calcBtn">Calculate</button>
+        </div>
+        <p class="hint">Supports +, -, *, /, parentheses, exponents (^), and percentages (such as `15% of 2000`).</p>
+      </div>
+
+      <div class="card">
+        <label>Calculation Result</label>
+        <div class="output-box" id="calcOutput">Your calculation result will appear here...</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "surja_ai_gemini_key";
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // API Key logic
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const clearKeyBtn = document.getElementById("clearKeyBtn");
+    const keyBadge = document.getElementById("keyBadge");
+    const keyStatus = document.getElementById("keyStatus");
+
+    function updateKeyBadge() {
+      const savedKey = localStorage.getItem(STORAGE_KEY);
+      if (savedKey && savedKey.trim().length > 0) {
+        keyBadge.textContent = "Gemini Key: Saved in browser";
+        apiKeyInput.value = savedKey;
+      } else {
+        keyBadge.textContent = "Gemini Key: Not saved";
+      }
+    }
+
+    saveKeyBtn.addEventListener("click", () => {
+      const val = apiKeyInput.value.trim();
+      if (!val) {
+        keyStatus.textContent = "Please enter a valid API Key.";
+        keyStatus.style.color = "#b91c1c";
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, val);
+      updateKeyBadge();
+      keyStatus.textContent = "API Key saved successfully in this browser.";
+      keyStatus.style.color = "#15803d";
+    });
+
+    clearKeyBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      apiKeyInput.value = "";
+      updateKeyBadge();
+      keyStatus.textContent = "API Key cleared.";
+      keyStatus.style.color = "#475569";
+    });
+
+    // Gemini AI logic
+    const modelSelect = document.getElementById("modelSelect");
+    const promptInput = document.getElementById("promptInput");
+    const askBtn = document.getElementById("askBtn");
+    const loadingText = document.getElementById("loadingText");
+    const outputBox = document.getElementById("outputBox");
+    const copyBtn = document.getElementById("copyBtn");
+
+    askBtn.addEventListener("click", async () => {
+      const apiKey = (localStorage.getItem(STORAGE_KEY) || apiKeyInput.value).trim();
+      const prompt = promptInput.value.trim();
+      const model = modelSelect.value;
+
+      if (!apiKey) {
+        outputBox.textContent = "Please enter your Gemini API Key above and click Save Key first. (Weather and Calculator work without a key)";
+        return;
+      }
+      if (!prompt) {
+        outputBox.textContent = "Please enter a question or topic.";
+        return;
+      }
+
+      askBtn.disabled = true;
+      loadingText.textContent = "Fetching response from Gemini...";
+      outputBox.textContent = "Please wait...";
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          const errMsg = data?.error?.message || `HTTP Error ${response.status}`;
+          outputBox.textContent = `API Error: ${errMsg}`;
+          return;
+        }
+
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const answerText = parts.map(p => p.text || "").join("").trim();
+        outputBox.textContent = answerText || "No text response was returned.";
+      } catch (err) {
+        outputBox.textContent = `Connection error: ${err.message}`;
+      } finally {
+        askBtn.disabled = false;
+        loadingText.textContent = "";
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const text = outputBox.textContent.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => (copyBtn.textContent = "Copy Answer"), 1500);
+      } catch {
+        copyBtn.textContent = "Copy failed";
+        setTimeout(() => (copyBtn.textContent = "Copy Answer"), 1500);
+      }
+    });
+
+    // Live Weather Forecast logic (Open-Meteo)
+    const cityInput = document.getElementById("cityInput");
+    const weatherBtn = document.getElementById("weatherBtn");
+    const weatherStatus = document.getElementById("weatherStatus");
+    const weatherSummary = document.getElementById("weatherSummary");
+    const forecastGrid = document.getElementById("forecastGrid");
+
+    function describeWeatherCode(code) {
+  const map = {
+    0: "Clear sky",
+    1: "Mainly clear",
+    2: "Partly cloudy",
+    3: "Overcast",
+    45: "Fog",
+    48: "Depositing rime fog",
+    51: "Light drizzle",
+    61: "Slight rain",
+    63: "Moderate rain",
+    65: "Heavy rain",
+    80: "Rain showers",
+    95: "Thunderstorm"
+  };
+
+  return map[code] || `Weather Code ${code}`;
+}
+
+weatherBtn.addEventListener("click", async () => {
+  const city = cityInput.value.trim();
+
+  if (!city) {
+    weatherStatus.textContent = "Please enter a city name.";
+    weatherStatus.style.color = "#b91c1c";
+    return;
+  }
+
+  weatherBtn.disabled = true;
+  weatherStatus.textContent = "Fetching weather data...";
+  weatherStatus.style.color = "#475569";
+  forecastGrid.innerHTML = "";
+
+  try {
+    const geoRes = await fetch(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`
+    );
+
+    if (!geoRes.ok) {
+      throw new Error("Location API request failed");
+    }
+
+    const geoData = await geoRes.json();
+    const place = geoData?.results?.[0];
+
+    if (!place) {
+      weatherSummary.textContent =
+        `No location found for "${city}". Try entering the city name in English (e.g., Balurghat, Kolkata, Dhaka).`;
+
+      weatherStatus.textContent = "";
+      return;
+    }
+
+    const forecastRes = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`
+    );
+
+    if (!forecastRes.ok) {
+      throw new Error("Weather API request failed");
+    }
+
+    const forecastData = await forecastRes.json();
+    const cur = forecastData.current;
+
+    weatherSummary.textContent =
+      `Location: ${place.name}${place.admin1 ? ", " + place.admin1 : ""}, ${place.country || ""}\n` +
+      `Current Temperature: ${cur.temperature_2m}°C (${describeWeatherCode(cur.weather_code)})\n` +
+      `Humidity: ${cur.relative_humidity_2m}% | Wind Speed: ${cur.wind_speed_10m} km/h`;
+
+    const days = forecastData.daily?.time || [];
+    const maxT = forecastData.daily?.temperature_2m_max || [];
+    const minT = forecastData.daily?.temperature_2m_min || [];
+    const codes = forecastData.daily?.weather_code || [];
+
+    forecastGrid.innerHTML = days.slice(0, 5).map((dateStr, i) => `
+      <div class="day-card">
+        <strong>${dateStr}</strong><br/>
+        <span>${describeWeatherCode(codes[i])}</span><br/>
+        <span>Max: ${maxT[i]}°C | Min: ${minT[i]}°C</span>
+      </div>
+    `).join("");
+
+    weatherStatus.textContent = "Live weather updated.";
+    weatherStatus.style.color = "#15803d";
+
+  } catch (error) {
+    console.error("Weather Error:", error);
+
+    weatherStatus.textContent =
+      "Failed to fetch weather data. Please check your internet connection.";
+
+    weatherStatus.style.color = "#b91c1c";
+
+  } finally {
+    weatherBtn.disabled = false;
+  }
+});
